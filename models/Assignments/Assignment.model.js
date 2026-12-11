@@ -16,6 +16,12 @@ const AssignmentSchema = new mongoose.Schema(
       required: true,
     },
     dueDate: Date,
+    attachments: [{
+      fileId: { type: String, required: true },
+      filename: { type: String, required: true },
+      contentType: { type: String, required: true },
+      size: { type: Number, required: true },
+    }],
   },
   { timestamps: true }
 );

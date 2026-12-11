@@ -10,6 +10,7 @@ This backend serves as the API layer for a simple assignment management system d
 
 - **Admin Authentication** - Secure login with bcrypt password hashing
 - **Assignment Management** - Full CRUD operations for assignments
+- **Image Attachments** - Up to five PNG, JPEG, GIF, or WebP images (5 MB each) per assignment, stored in MongoDB GridFS
 - **Student-Specific Retrieval** - Get assignments filtered by student name
 - **RESTful API** - Clean, intuitive endpoints
 - **MongoDB Integration** - Persistent data storage with Mongoose ODM
@@ -65,7 +66,7 @@ The server will start on `http://localhost:5000`
 #### Login
 
 ```
-POST /api/admin/login
+POST /api/admin/auth/login
 Content-Type: application/json
 
 {
@@ -79,21 +80,22 @@ Content-Type: application/json
 #### Create Assignment
 
 ```
-POST /api/assignments
-Content-Type: application/json
+POST /api/admin/assignments
+Content-Type: multipart/form-data
 
 {
   "studentName": "harold",
   "title": "JavaScript Basics",
   "content": "Learn about variables and data types...",
-  "dueDate": "2025-11-15"
+  "dueDate": "2025-11-15",
+  "images": "optional image files (repeat the field for multiple images)"
 }
 ```
 
 #### Get All Assignments
 
 ```
-GET /api/assignments
+GET /api/admin/assignments
 ```
 
 #### Get Assignments by Student
@@ -105,19 +107,21 @@ GET /api/assignments/:studentName
 #### Update Assignment
 
 ```
-PUT /api/assignments/:id
-Content-Type: application/json
+PUT /api/admin/assignments/:id
+Content-Type: multipart/form-data
 
 {
   "title": "Updated Title",
-  "content": "Updated content..."
+  "content": "Updated content...",
+  "attachmentIds": "JSON array of existing image IDs to keep",
+  "images": "optional new image files (repeat the field for multiple images)"
 }
 ```
 
 #### Delete Assignment
 
 ```
-DELETE /api/assignments/:id
+DELETE /api/admin/assignments/:id
 ```
 
 ## 📊 Database Schema
@@ -131,6 +135,7 @@ DELETE /api/assignments/:id
   content: String (required),
   createdAt: Date (default: Date.now),
   dueDate: Date (optional)
+  attachments: Array of image metadata (GridFS file ID, filename, content type, size)
 }
 ```
 
@@ -156,7 +161,7 @@ You can create a `.env` file for configuration:
 
 ```env
 PORT=5000
-MONGODB_URI=mongodb://localhost:27017/student-assignments
+MONGO_URI=mongodb://localhost:27017/student-assignments
 ```
 
 ## 📝 Scripts
