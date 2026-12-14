@@ -1,12 +1,14 @@
 const express = require("express");
 const AdminModel = require("../../../models/Admin/Admin.model");
 const bcrypt = require("bcryptjs");
+const { sign } = require("../../../lib/auth");
+const rateLimit = require('../../../lib/rateLimit');
 const router = express.Router();
 
-router.post("/", async (req, res) => {
+router.post("/", rateLimit(100, 15 * 60 * 1000), rateLimit(10, 15 * 60 * 1000, true), async (req, res, next) => {
   try {
-    console.log(req.body)
-    const { username, password } = req.body;
+    const username = String(req.body.username || '').trim();
+    const password = String(req.body.password || '');
     const admin = await AdminModel.findOne({ username });
 
     if (!admin) {
@@ -20,11 +22,11 @@ router.post("/", async (req, res) => {
 
     res.json({
       message: "Login successful",
-      token: "admin-token",
+      token: sign({ role: 'admin', id: String(admin.id) }),
       Error: false,
     });
   } catch (err) {
-    res.status(500).json({ Error: err.message });
+    next(err);
   }
 });
 

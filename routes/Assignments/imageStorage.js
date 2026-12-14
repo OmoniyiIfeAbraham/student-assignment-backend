@@ -4,9 +4,9 @@ const { Readable } = require("stream");
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 const MAX_IMAGES = 5;
 
-function bucket() {
+function bucket(bucketName = "assignmentImages") {
   return new mongoose.mongo.GridFSBucket(mongoose.connection.db, {
-    bucketName: "assignmentImages",
+    bucketName,
   });
 }
 
@@ -42,9 +42,9 @@ function imagesFromRequest(req) {
   return images;
 }
 
-async function saveImage(file) {
+async function saveImage(file, bucketName = "assignmentImages") {
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120) || "image";
-  const upload = bucket().openUploadStream(safeName, {
+  const upload = bucket(bucketName).openUploadStream(safeName, {
     contentType: file.mimetype,
     metadata: { contentType: file.mimetype },
   });
@@ -59,10 +59,10 @@ async function saveImage(file) {
   };
 }
 
-async function removeImages(attachments) {
+async function removeImages(attachments, bucketName = "assignmentImages") {
   for (const image of attachments) {
     try {
-      await bucket().delete(new mongoose.Types.ObjectId(image.fileId));
+      await bucket(bucketName).delete(new mongoose.Types.ObjectId(image.fileId));
     } catch (error) {
       if (error.code !== "ENOENT" && error.name !== "GridFSFileNotFound") {
         console.error("Could not remove assignment image", error);

@@ -1,16 +1,33 @@
 const express = require("express");
 const fileUpload = require("express-fileupload");
 const AssignmentModel = require("../../../models/Assignments/Assignment.model");
+const Student = require("../../../models/Student.model");
+const mongoose = require("mongoose");
 const { imagesFromRequest, saveImage, removeImages, MAX_IMAGE_SIZE } = require("../../Assignments/imageStorage");
 const router = express.Router();
 
 router.use(fileUpload({ limits: { fileSize: MAX_IMAGE_SIZE }, abortOnLimit: true }));
 
-function fields(body) {
+async function fields(body) {
   const result = {};
-  for (const key of ["studentName", "title", "content", "dueDate"]) {
+  for (const key of ["title", "content", "dueDate"]) {
     if (Object.prototype.hasOwnProperty.call(body, key)) {
       result[key] = key === "title" ? body[key]?.trim() : key === "dueDate" ? body[key] || null : body[key];
+    }
+  }
+  if (Object.prototype.hasOwnProperty.call(body, "studentId") || Object.prototype.hasOwnProperty.call(body, "studentName")) {
+    const studentId = String(body.studentId || '').trim();
+    if (studentId) {
+      if (!mongoose.isValidObjectId(studentId)) throw new Error("Select a valid student account.");
+      const student = await Student.findOne({ _id: studentId, active: true }).select('username legacyStudentName');
+      if (!student) throw new Error("Select an active student account.");
+      result.studentId = student._id;
+      result.studentName = student.legacyStudentName || student.username;
+    } else {
+      const legacy = String(body.studentName || '').trim().toLowerCase();
+      if (!['harold', 'hera'].includes(legacy)) throw new Error("Select a student account.");
+      result.studentId = null;
+      result.studentName = legacy;
     }
   }
   return result;
@@ -20,7 +37,7 @@ router.post("/", async (req, res) => {
   const uploaded = [];
   try {
     const images = imagesFromRequest(req);
-    const assignment = new AssignmentModel(fields(req.body));
+    const assignment = new AssignmentModel(await fields(req.body));
     await assignment.validate();
     for (const image of images) uploaded.push(await saveImage(image));
     assignment.attachments = uploaded;
@@ -34,7 +51,7 @@ router.post("/", async (req, res) => {
 
 router.get("/", async (req, res) => {
   try {
-    const assignments = await AssignmentModel.find().sort({ createdAt: -1 });
+    const assignments = await AssignmentModel.find().populate('studentId', 'username displayName').sort({ createdAt: -1 });
     res.json({ assignments, Error: false });
   } catch (err) {
     res.status(500).json({ Error: err.message });
@@ -59,7 +76,7 @@ router.put("/:id", async (req, res) => {
     }
     const kept = existing.filter((image) => keptIds.includes(image.fileId));
     const removed = existing.filter((image) => !keptIds.includes(image.fileId));
-    assignment.set(fields(req.body));
+    assignment.set(await fields(req.body));
     await assignment.validate();
     for (const image of images) uploaded.push(await saveImage(image));
     assignment.attachments = [...kept, ...uploaded];

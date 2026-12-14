@@ -4,9 +4,11 @@ const AssignmentSchema = new mongoose.Schema(
   {
     studentName: {
       type: String,
-      required: true,
-      enum: ["harold", "hera"],
+      trim: true,
+      lowercase: true,
+      maxlength: 100,
     },
+    studentId: { type: mongoose.Schema.Types.ObjectId, ref: "Student", index: true },
     title: {
       type: String,
       required: true,
@@ -25,5 +27,10 @@ const AssignmentSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+AssignmentSchema.pre("validate", function(next) {
+  if (!this.studentId && !this.studentName) return next(new Error("Assign this work to a student"));
+  next();
+});
 
 module.exports = mongoose.model("Assignment", AssignmentSchema);

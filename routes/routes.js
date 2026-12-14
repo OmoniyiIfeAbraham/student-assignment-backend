@@ -22,5 +22,10 @@ router.get("/attachments/:id", (req, res) => {
 
 router.use("/assignments", require("./Assignments/assignmentRoutes"));
 router.use("/admin", require("./Admin/adminRoutes"));
+router.use('/auth', require('../routes/quizAuth'));
+router.use('/admin/quizzes', require('../routes/adminQuizRoutes'));
+router.use('/student', require('../routes/studentQuizRoutes'));
+router.use('/admin/notifications', require('../routes/quizNotificationRoutes')('admin'));
+router.use('/student/notifications', require('../routes/quizNotificationRoutes')('student'));
 
 module.exports = router;
